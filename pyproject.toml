@@ -1,0 +1,10 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nightscout-notify"
+version = "1.0.0"
+description = "Nightscout expiration & insulin forecast notifier for Omnipod, Dexcom, and AAPS"
+requires-python = ">=3.11"
+dependencies = ["tzdata>=2024.1"]

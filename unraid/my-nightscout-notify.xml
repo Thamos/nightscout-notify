@@ -1,0 +1,67 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>nightscout-notify</Name>
+  <Repository>ghcr.io/YOUR_GITHUB_USERNAME/nightscout_notify:latest</Repository>
+  <Registry>https://ghcr.io/YOUR_GITHUB_USERNAME/nightscout_notify</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/YOUR_GITHUB_USERNAME/nightscout_notify</Support>
+  <Project>https://github.com/YOUR_GITHUB_USERNAME/nightscout_notify</Project>
+  <Overview>Checks Nightscout (AAPS + Omnipod + Dexcom G6/G7) every evening and morning and sends Signal or WhatsApp reminders before work when the pod, sensor, or insulin reservoir is expected to run out.</Overview>
+  <Category>Tools: Status:Stable</Category>
+  <WebUI/>
+  <TemplateURL>false</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/nightscout/cgm-remote-monitor/master/static/images/large.png</Icon>
+  <ExtraParams>--restart unless-stopped</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+
+  <!-- Core Nightscout & Schedule -->
+  <Config Name="Nightscout URL" Target="NIGHTSCOUT_URL" Default="https://your-nightscout.example.com" Mode="" Description="Base URL of her Nightscout instance (without trailing slash)." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="Timezone" Target="TZ" Default="Europe/Berlin" Mode="" Description="Local IANA timezone used for evening/morning checks and work hours." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="Evening Check Time" Target="EVENING_CHECK_TIME" Default="20:00" Mode="" Description="Daily evening reminder check time (HH:MM, checks through tomorrow's work end)." Type="Variable" Display="always" Required="true" Mask="false">20:00</Config>
+  <Config Name="Morning Check Time" Target="MORNING_CHECK_TIME" Default="07:00" Mode="" Description="Daily morning reminder check time (HH:MM, checks through today's work end)." Type="Variable" Display="always" Required="true" Mask="false">07:00</Config>
+  <Config Name="Workdays" Target="WORK_DAYS" Default="mon,tue,wed,thu,fri" Mode="" Description="Comma-separated workdays (mon,tue,wed,thu,fri,sat,sun)." Type="Variable" Display="always" Required="true" Mask="false">mon,tue,wed,thu,fri</Config>
+  <Config Name="Work End Time" Target="WORK_END_TIME" Default="18:00" Mode="" Description="Time she finishes work / gets home (HH:MM). Alerts if anything expires before this time." Type="Variable" Display="always" Required="true" Mask="false">18:00</Config>
+
+  <!-- Devices -->
+  <Config Name="CGM Sensor Model" Target="SENSOR_MODEL" Default="dexcom_g6" Mode="" Description="Options: dexcom_g6 (10d), dexcom_g7 (10d + 12h grace), libre2, libre3, medtronic_g4, custom." Type="Variable" Display="always" Required="true" Mask="false">dexcom_g6</Config>
+  <Config Name="Message Language" Target="MESSAGE_LANGUAGE" Default="en" Mode="" Description="Notification language: en or de." Type="Variable" Display="always" Required="true" Mask="false">en</Config>
+  <Config Name="Recipient Name (Optional)" Target="RECIPIENT_NAME" Default="" Mode="" Description="Optional first name used in the greeting (leave blank for generic greeting)." Type="Variable" Display="always" Required="false" Mask="false"/>
+
+  <!-- Notification Providers -->
+  <Config Name="Notification Providers" Target="NOTIFY_PROVIDERS" Default="signal" Mode="" Description="Comma-separated active providers: signal, waha, callmebot, console." Type="Variable" Display="always" Required="true" Mask="false">signal</Config>
+
+  <!-- Signal (signal-cli-rest-api) -->
+  <Config Name="Signal API URL" Target="SIGNAL_API_URL" Default="http://UNRAID_IP:8080" Mode="" Description="URL of your signal-cli-rest-api container (e.g. http://192.168.1.10:8080 or http://signal-cli:8080)." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="Signal Sender Number" Target="SIGNAL_SENDER_NUMBER" Default="" Mode="" Description="Your linked Signal phone number in E.164 format (e.g. +491701234567)." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="Signal Recipients" Target="SIGNAL_RECIPIENTS" Default="" Mode="" Description="Comma-separated recipient Signal phone numbers in E.164 format (e.g. +491709876543)." Type="Variable" Display="always" Required="false" Mask="false"/>
+
+  <!-- WhatsApp (WAHA) -->
+  <Config Name="WAHA API URL" Target="WAHA_API_URL" Default="http://UNRAID_IP:3000" Mode="" Description="URL of your WAHA container (only needed when using waha provider)." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="WAHA API Key" Target="WAHA_API_KEY" Default="" Mode="" Description="WAHA API key (only needed when using waha provider)." Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="WAHA Recipients" Target="WAHA_RECIPIENTS" Default="" Mode="" Description="Comma-separated WhatsApp phone numbers (e.g. +491709876543) or WAHA chat IDs." Type="Variable" Display="always" Required="false" Mask="false"/>
+
+  <!-- WhatsApp (CallMeBot) -->
+  <Config Name="CallMeBot Phone" Target="CALLMEBOT_PHONE" Default="" Mode="" Description="Recipient phone number for CallMeBot (only needed when using callmebot provider)." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="CallMeBot API Key" Target="CALLMEBOT_API_KEY" Default="" Mode="" Description="CallMeBot API key (only needed when using callmebot provider)." Type="Variable" Display="always" Required="false" Mask="true"/>
+
+  <!-- Advanced Tuning -->
+  <Config Name="Nightscout Read Token (Optional)" Target="NIGHTSCOUT_TOKEN" Default="" Mode="" Description="Leave blank if Nightscout is open/publicly readable." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="Check on Non-Workdays" Target="CHECK_ON_NON_WORKDAYS" Default="true" Mode="" Description="If true, still checks on weekends using NON_WORKDAY_LOOKAHEAD_HOURS." Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
+  <Config Name="Non-Workday Lookahead Hours" Target="NON_WORKDAY_LOOKAHEAD_HOURS" Default="16" Mode="" Description="Lookahead horizon in hours on non-workdays." Type="Variable" Display="advanced" Required="false" Mask="false">16</Config>
+  <Config Name="Omnipod Lifetime Hours" Target="POD_LIFETIME_HOURS" Default="72" Mode="" Description="Main Omnipod lifetime in hours (72)." Type="Variable" Display="advanced" Required="false" Mask="false">72</Config>
+  <Config Name="Omnipod Grace Hours" Target="POD_GRACE_HOURS" Default="8" Mode="" Description="Omnipod grace period after 72h (8h, hard shutoff at 80h)." Type="Variable" Display="advanced" Required="false" Mask="false">8</Config>
+  <Config Name="Enable Insulin Forecast" Target="INSULIN_PREDICTION_ENABLED" Default="true" Mode="" Description="Predict whether Omnipod insulin will run low during work using 7-day AAPS history." Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
+  <Config Name="Insulin Lookback Days" Target="INSULIN_LOOKBACK_DAYS" Default="7" Mode="" Description="Number of days of Nightscout insulin history used to learn hour-of-day usage." Type="Variable" Display="advanced" Required="false" Mask="false">7</Config>
+  <Config Name="Insulin Safety Factor" Target="INSULIN_SAFETY_FACTOR" Default="1.15" Mode="" Description="Safety multiplier on predicted insulin consumption (1.15 = +15% margin)." Type="Variable" Display="advanced" Required="false" Mask="false">1.15</Config>
+  <Config Name="Minimum Insulin Reserve (U)" Target="INSULIN_MIN_RESERVE_UNITS" Default="10" Mode="" Description="Alert if predicted remaining insulin at WORK_END_TIME drops below this reserve." Type="Variable" Display="advanced" Required="false" Mask="false">10</Config>
+  <Config Name="Absolute Low Reservoir Floor (U)" Target="INSULIN_LOW_ABSOLUTE_UNITS" Default="20" Mode="" Description="Always alert if current exact Omnipod reservoir is at or below this value." Type="Variable" Display="advanced" Required="false" Mask="false">20</Config>
+  <Config Name="Manual Fallback TDD (Optional)" Target="ESTIMATED_TDD_UNITS" Default="" Mode="" Description="Fallback Total Daily Dose (U/day) only used if Nightscout has less than 24h of insulin history." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+</Container>

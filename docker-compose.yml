@@ -1,0 +1,39 @@
+services:
+  nightscout-notify:
+    build: .
+    container_name: nightscout-notify
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - TZ=${TZ:-Europe/Berlin}
+
+  # Optional: Self-hosted Signal bridge (start with: docker compose --profile signal up -d)
+  signal-cli:
+    image: bbernhard/signal-cli-rest-api:latest
+    container_name: nightscout-signal-cli
+    profiles: ["signal"]
+    restart: unless-stopped
+    environment:
+      - MODE=normal
+    ports:
+      # Bound to localhost by default for VPS security; change to "8080:8080" on a private Unraid LAN
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./data/signal-cli:/home/.local/share/signal-cli
+
+  # Optional: Self-hosted WhatsApp bridge via WAHA (start with: docker compose --profile waha up -d)
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: nightscout-waha
+    profiles: ["waha"]
+    restart: unless-stopped
+    environment:
+      - WAHA_API_KEY=${WAHA_API_KEY:-change-me-secret-key}
+      - WHATSAPP_DEFAULT_ENGINE=NOWEB
+      - TZ=${TZ:-Europe/Berlin}
+    ports:
+      # Bound to localhost by default for VPS security; change to "3000:3000" on a private Unraid LAN
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./data/waha:/app/.sessions
