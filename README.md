@@ -2,9 +2,9 @@
 
 A lightweight, self-hosted notifier that checks **Nightscout** (with **AAPS + Omnipod + Dexcom G6/G7**) every evening and morning and sends a **Signal** or **WhatsApp** reminder before work if:
 
-1. **Omnipod (CAGE)** will expire before she gets home from work (tracks the **72h** expiration + **8h** grace period).
-2. **Dexcom G6 / G7 (SAGE)** will expire before she gets home from work (10 days for G6; 1-line switch to `dexcom_g7` adds the **12h** grace period).
-3. **Omnipod insulin reservoir** is predicted to run low during work — learns her real **hour-of-day insulin usage** from the last 7 days of AAPS boluses + temp basals + basal profile in Nightscout, handles Omnipod's `50+` reservoir cap without false alarms, and adds a configurable safety buffer.
+1. **Omnipod (CAGE)** will expire before the end of the workday (tracks the **72h** expiration + **8h** grace period).
+2. **Dexcom G6 / G7 (SAGE)** (or Libre / Guardian) will expire before the end of the workday (10 days for G6; `dexcom_g7` adds the **12h** grace period).
+3. **Omnipod insulin reservoir** is predicted to run low during work — learns actual **hour-of-day insulin usage** from the last 7 days of AAPS boluses + temp basals + basal profile in Nightscout, handles Omnipod's `50+` reservoir cap without false alarms, and adds a configurable safety buffer.
 
 ---
 
@@ -17,7 +17,7 @@ cp .env.example .env
 Edit `.env` with your Nightscout URL, read-only token, work hours, and chosen messaging provider(s).
 
 #### Nightscout authentication (optional)
-If her Nightscout is open/publicly readable, just leave `NIGHTSCOUT_TOKEN` commented out in `.env` — only `NIGHTSCOUT_URL` is needed.
+If your Nightscout instance is open/publicly readable, leave `NIGHTSCOUT_TOKEN` commented out in `.env` — only `NIGHTSCOUT_URL` is needed.
 
 If Nightscout has auth enabled (`AUTH_DEFAULT_ROLES=denied`), create a read-only token:
 1. Open **Menu → Admin Tools → Subjects**.
@@ -45,7 +45,7 @@ You can use **Signal**, **WhatsApp (WAHA)**, **WhatsApp (CallMeBot)**, or multip
 3. Link your Signal account (just like Signal Desktop):
    - Open `http://localhost:8080/v1/qrcodelink?device_name=nightscout-notify` in your browser (on a VPS, use an SSH tunnel: `ssh -L 8080:127.0.0.1:8080 user@your-vps`).
    - On your phone: **Signal → Settings → Linked Devices → Link New Device** and scan the QR code.
-   - *(Tip: Because messages are sent from your linked Signal account to her, you also see the reminders in your chat!)*
+   - *(Tip: Messages are sent via your linked Signal account, so they also appear in your Signal chat history.)*
 
 #### Option B: WhatsApp via WAHA (Self-hosted Docker container)
 1. Set in `.env`:
@@ -60,13 +60,14 @@ You can use **Signal**, **WhatsApp (WAHA)**, **WhatsApp (CallMeBot)**, or multip
    docker compose --profile waha up -d
    ```
 3. Link WhatsApp by opening the WAHA dashboard at `http://localhost:3000/dashboard` (or SSH-tunneled on a VPS), starting the `default` session, and scanning the QR code in WhatsApp (**Linked Devices**).
+   - *(Tip: `WAHA_RECIPIENTS` supports both phone numbers like `+491709876543` and WhatsApp group IDs like `120363...@g.us`.)*
 
 #### Option C: WhatsApp via CallMeBot (No extra container)
-1. On **her phone**, save `+34 644 71 98 92` (verify the latest CallMeBot number on [callmebot.com](https://www.callmebot.com/blog/free-api-whatsapp-messages/)) and send:
+1. On the **recipient's phone**, save `+34 644 71 98 92` (verify the latest CallMeBot number on [callmebot.com](https://www.callmebot.com/blog/free-api-whatsapp-messages/)) and send:
    ```
    I allow callmebot to send me messages
    ```
-2. Put her phone number and the API key CallMeBot replies with into `.env`:
+2. Put the recipient's phone number and the API key CallMeBot replies with into `.env`:
    ```env
    NOTIFY_PROVIDERS=callmebot
    CALLMEBOT_PHONE=+491709876543
@@ -99,17 +100,17 @@ docker compose run --rm nightscout-notify test-notify
 
 ---
 
-## Switching from Dexcom G6 to G7 Later
+## Supported CGM Sensor Models
 
-When she switches to the Dexcom G7, edit one line in `.env`:
+Set `SENSOR_MODEL` in `.env` (defaults to `dexcom_g6`; switch to `dexcom_g7`, `libre2`, `libre3`, `medtronic_g4`, or `custom`):
 ```env
 SENSOR_MODEL=dexcom_g7
 ```
-Then restart:
+Then restart the container:
 ```bash
 docker compose restart nightscout-notify
 ```
-It will automatically use **10 days + 12h grace period**.
+`dexcom_g7` automatically uses **10 days + 12h grace period**.
 
 ---
 
@@ -135,15 +136,18 @@ It will automatically use **10 days + 12h grace period**.
 
 ### 2. Deploy in Unraid Web UI (choose either method)
 
-#### Method A: Native Unraid **Docker → Add Container** (XML Template)
-1. Copy `unraid/my-nightscout-notify.xml` to your Unraid USB flash drive at:
+#### Method A: Native Unraid **Docker → Add Container**
+1. In the Unraid Web UI, open **Docker → Add Container** and set:
+   - **Name:** `nightscout-notify`
+   - **Repository:** `ghcr.io/thamos/nightscout-notify:latest`
+   - **Network Type:** `bridge`
+   - Add environment variables for `NIGHTSCOUT_URL`, `NOTIFY_PROVIDERS`, and your chosen messaging provider (`WAHA_*`, `SIGNAL_*`, or `CALLMEBOT_*`). All schedule, pod, sensor, and insulin forecast settings have sensible defaults and can be overridden as needed.
+2. *(Optional pre-filled template)* To pre-populate all 29 settings in the **Select a template** dropdown, run once in the Unraid Web Terminal:
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/Thamos/nightscout-notify/main/unraid/my-nightscout-notify.xml -o /boot/config/plugins/dockerMan/templates-user/my-nightscout-notify.xml
    ```
-   /boot/config/plugins/dockerMan/templates-user/my-nightscout-notify.xml
-   ```
-2. In the Unraid Web UI, open **Docker → Add Container → Select a template → `nightscout-notify`**.
-3. Fill in `NIGHTSCOUT_URL`, work hours, `NOTIFY_PROVIDERS`, and your Signal/WhatsApp settings, then click **Apply**.
-4. *(If using Signal or WAHA)* Install `bbernhard/signal-cli-rest-api` (from Community Applications / Docker Hub) or `devlikeapro/waha` as a second container in Unraid, and set `SIGNAL_API_URL=http://<unraid-ip>:8080` (or `WAHA_API_URL=http://<unraid-ip>:3000`).
-5. Whenever you push updates to GitHub later, click **Check for Updates → Apply Update** right in Unraid’s **Docker** tab!
+3. *(If using Signal or WAHA)* Run `bbernhard/signal-cli-rest-api` or `devlikeapro/waha` as a second container in Unraid and point `SIGNAL_API_URL` (`http://<unraid-ip>:8080`) or `WAHA_API_URL` (`http://<unraid-ip>:3000`) to it.
+4. Whenever updates are pushed to GitHub, click **Check for Updates → Apply Update** right in Unraid’s **Docker** tab.
 
 #### Method B: Unraid **Docker Compose Manager** Plugin
 1. Install **Docker Compose Manager** from Unraid's **Apps** tab.

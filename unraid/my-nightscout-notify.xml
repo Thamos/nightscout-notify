@@ -23,12 +23,12 @@
   <Requires/>
 
   <!-- Core Nightscout & Schedule -->
-  <Config Name="Nightscout URL" Target="NIGHTSCOUT_URL" Default="https://your-nightscout.example.com" Mode="" Description="Base URL of her Nightscout instance (without trailing slash)." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="Nightscout URL" Target="NIGHTSCOUT_URL" Default="https://your-nightscout.example.com" Mode="" Description="Base URL of your Nightscout instance (without trailing slash)." Type="Variable" Display="always" Required="true" Mask="false"/>
   <Config Name="Timezone" Target="TZ" Default="Europe/Berlin" Mode="" Description="Local IANA timezone used for evening/morning checks and work hours." Type="Variable" Display="always" Required="true" Mask="false"/>
   <Config Name="Evening Check Time" Target="EVENING_CHECK_TIME" Default="20:00" Mode="" Description="Daily evening reminder check time (HH:MM, checks through tomorrow's work end)." Type="Variable" Display="always" Required="true" Mask="false">20:00</Config>
   <Config Name="Morning Check Time" Target="MORNING_CHECK_TIME" Default="07:00" Mode="" Description="Daily morning reminder check time (HH:MM, checks through today's work end)." Type="Variable" Display="always" Required="true" Mask="false">07:00</Config>
   <Config Name="Workdays" Target="WORK_DAYS" Default="mon,tue,wed,thu,fri" Mode="" Description="Comma-separated workdays (mon,tue,wed,thu,fri,sat,sun)." Type="Variable" Display="always" Required="true" Mask="false">mon,tue,wed,thu,fri</Config>
-  <Config Name="Work End Time" Target="WORK_END_TIME" Default="18:00" Mode="" Description="Time she finishes work / gets home (HH:MM). Alerts if anything expires before this time." Type="Variable" Display="always" Required="true" Mask="false">18:00</Config>
+  <Config Name="Work End Time" Target="WORK_END_TIME" Default="18:00" Mode="" Description="End of workday / commute buffer (HH:MM). Alerts if anything expires before this time." Type="Variable" Display="always" Required="true" Mask="false">18:00</Config>
 
   <!-- Devices -->
   <Config Name="CGM Sensor Model" Target="SENSOR_MODEL" Default="dexcom_g6" Mode="" Description="Options: dexcom_g6 (10d), dexcom_g7 (10d + 12h grace), libre2, libre3, medtronic_g4, custom." Type="Variable" Display="always" Required="true" Mask="false">dexcom_g6</Config>
