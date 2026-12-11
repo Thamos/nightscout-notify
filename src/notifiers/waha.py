@@ -46,7 +46,13 @@ class WahaNotifier(Notifier):
         self.api_key = api_key
         self.timeout_seconds = timeout_seconds
 
-    def send(self, message: str) -> None:
+    def send(
+        self,
+        message: str,
+        *,
+        title: str | None = None,
+        urgent: bool = False,
+    ) -> None:
         url = f"{self.api_url}/api/sendText"
         headers = {"Content-Type": "application/json"}
         if self.api_key:

@@ -84,6 +84,13 @@ class AnalysisReport:
             for item in (self.pod, self.sensor, self.insulin)
         )
 
+    @property
+    def has_critical(self) -> bool:
+        return any(
+            item is not None and item.needs_alert and item.severity == "critical"
+            for item in (self.pod, self.sensor, self.insulin)
+        )
+
 
 def compute_check_window(
     config: Config,

@@ -7,13 +7,19 @@ import unittest
 from datetime import datetime, time, timedelta, timezone
 from unittest.mock import MagicMock, patch
 
+from urllib.parse import parse_qs
+
 from src.config import Config
 from src.notifiers import (
     CallMeBotNotifier,
+    GotifyNotifier,
     NotificationError,
     Notifier,
+    NtfyNotifier,
+    PushoverNotifier,
     SignalNotifier,
     WahaNotifier,
+    build_notifiers,
     dispatch_message,
 )
 from src.notifiers.waha import normalize_waha_chat_id
@@ -86,14 +92,26 @@ class TestNotifiersAndScheduler(unittest.TestCase):
         class FailingNotifier(Notifier):
             name = "failing"
 
-            def send(self, message: str) -> None:
+            def send(
+                self,
+                message: str,
+                *,
+                title: str | None = None,
+                urgent: bool = False,
+            ) -> None:
                 raise NotificationError("boom")
 
         class GoodNotifier(Notifier):
             name = "good"
             sent: list[str] = []
 
-            def send(self, message: str) -> None:
+            def send(
+                self,
+                message: str,
+                *,
+                title: str | None = None,
+                urgent: bool = False,
+            ) -> None:
                 self.sent.append(message)
 
         good = GoodNotifier()
@@ -103,6 +121,80 @@ class TestNotifiersAndScheduler(unittest.TestCase):
 
         with self.assertRaises(NotificationError):
             dispatch_message([FailingNotifier()], "hello")
+
+    @patch("src.notifiers.ntfy.urlopen")
+    def test_ntfy_notifier_normal_and_urgent(self, mock_urlopen: MagicMock) -> None:
+        mock_urlopen.return_value = _ok_resp()
+        notifier = NtfyNotifier(
+            topic="ns-secret-123",
+            server_url="https://ntfy.sh",
+            token="tk_abc",
+            priority="default",
+            urgent_priority="urgent",
+        )
+        notifier.send("Pod expires soon", title="Nightscout Reminder", urgent=False)
+        req1 = mock_urlopen.call_args[0][0]
+        self.assertEqual(req1.full_url, "https://ntfy.sh")
+        self.assertEqual(req1.get_header("Authorization"), "Bearer tk_abc")
+        body1 = json.loads(req1.data.decode("utf-8"))
+        self.assertEqual(body1["topic"], "ns-secret-123")
+        self.assertEqual(body1["priority"], 3)
+
+        notifier.send("Pod hard stop!", title="Nightscout Reminder", urgent=True)
+        body2 = json.loads(mock_urlopen.call_args[0][0].data.decode("utf-8"))
+        self.assertEqual(body2["priority"], 5)
+        self.assertIn("rotating_light", body2["tags"])
+
+    @patch("src.notifiers.pushover.urlopen")
+    def test_pushover_notifier_normal_and_emergency(self, mock_urlopen: MagicMock) -> None:
+        mock_urlopen.return_value = _ok_resp('{"status": 1}')
+        notifier = PushoverNotifier(
+            app_token="app123",
+            user_key="usr456",
+            priority=0,
+            urgent_priority=2,
+        )
+        notifier.send("Heads up", title="Nightscout Reminder", urgent=False)
+        form1 = parse_qs(mock_urlopen.call_args[0][0].data.decode("utf-8"))
+        self.assertEqual(form1["priority"], ["0"])
+        self.assertNotIn("retry", form1)
+
+        notifier.send("Critical alert", title="Nightscout Reminder", urgent=True)
+        form2 = parse_qs(mock_urlopen.call_args[0][0].data.decode("utf-8"))
+        self.assertEqual(form2["priority"], ["2"])
+        self.assertEqual(form2["retry"], ["300"])
+        self.assertEqual(form2["expire"], ["3600"])
+
+    @patch("src.notifiers.gotify.urlopen")
+    def test_gotify_notifier_payload_and_priority(self, mock_urlopen: MagicMock) -> None:
+        mock_urlopen.return_value = _ok_resp('{"id": 1}')
+        notifier = GotifyNotifier(
+            server_url="http://gotify.local:8085",
+            app_token="A1B2C3",
+            priority=5,
+            urgent_priority=9,
+        )
+        notifier.send("Low insulin", title="Nightscout Reminder", urgent=True)
+        req = mock_urlopen.call_args[0][0]
+        self.assertEqual(req.full_url, "http://gotify.local:8085/message")
+        self.assertEqual(req.get_header("X-gotify-key"), "A1B2C3")
+        body = json.loads(req.data.decode("utf-8"))
+        self.assertEqual(body["priority"], 9)
+        self.assertEqual(body["message"], "Low insulin")
+
+    def test_build_notifiers_supports_all_push_providers(self) -> None:
+        cfg = Config(
+            nightscout_url="https://ns.example.com",
+            timezone_name="UTC+1",
+            notify_providers=("ntfy", "pushover", "gotify"),
+            ntfy_topic="my-topic",
+            pushover_app_token="app-tok",
+            pushover_user_key="user-key",
+            gotify_url="http://gotify:8085",
+            gotify_app_token="gotify-tok",
+        )
+        built = build_notifiers(cfg)
+        self.assertEqual([n.name for n in built], ["ntfy", "pushover", "gotify"])
 
     def test_next_scheduled_run_order_and_dedup(self) -> None:
         cfg = Config(

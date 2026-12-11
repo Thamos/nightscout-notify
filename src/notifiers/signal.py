@@ -34,7 +34,13 @@ class SignalNotifier(Notifier):
         self.recipients = tuple(recipients)
         self.timeout_seconds = timeout_seconds
 
-    def send(self, message: str) -> None:
+    def send(
+        self,
+        message: str,
+        *,
+        title: str | None = None,
+        urgent: bool = False,
+    ) -> None:
         url = f"{self.api_url}/v2/send"
         payload = {
             "message": message,

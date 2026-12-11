@@ -82,13 +82,16 @@ def execute_check(
             print(format_status_summary(report, config))
         return 0
 
+    title = (
+        "Nightscout Erinnerung" if config.message_language == "de" else "Nightscout Reminder"
+    )
     if dry_run:
         logger.info("Dry-run enabled; printing alert message instead of sending:")
-        ConsoleNotifier().send(message)
+        ConsoleNotifier().send(message, title=title, urgent=report.has_critical)
         return 0
 
     notifiers = build_notifiers(config)
-    dispatch_message(notifiers, message)
+    dispatch_message(notifiers, message, title=title, urgent=report.has_critical)
     return 0
 
 
@@ -124,7 +127,12 @@ def cmd_test_notify(config: Config, custom_message: str | None) -> int:
         msg = "Test message from Nightscout Notify! Your reminders are working. ✅"
 
     notifiers = build_notifiers(config)
-    dispatch_message(notifiers, msg)
+    title = (
+        "Nightscout Notify Test"
+        if config.message_language == "en"
+        else "Nightscout Notify Test"
+    )
+    dispatch_message(notifiers, msg, title=title, urgent=False)
     logger.info("Test notification sent successfully via: %s", ", ".join(n.name for n in notifiers))
     return 0
 

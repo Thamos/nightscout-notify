@@ -183,6 +183,29 @@ class Config:
     callmebot_phone: str | None = None
     callmebot_api_key: str | None = None
 
+    # Push notifications: ntfy
+    ntfy_url: str = "https://ntfy.sh"
+    ntfy_topic: str | None = None
+    ntfy_token: str | None = None
+    ntfy_username: str | None = None
+    ntfy_password: str | None = None
+    ntfy_priority: str = "default"
+    ntfy_urgent_priority: str = "high"
+
+    # Push notifications: Pushover
+    pushover_app_token: str | None = None
+    pushover_user_key: str | None = None
+    pushover_device: str | None = None
+    pushover_sound: str | None = None
+    pushover_priority: int = 0
+    pushover_urgent_priority: int = 1
+
+    # Push notifications: Gotify
+    gotify_url: str | None = None
+    gotify_app_token: str | None = None
+    gotify_priority: int = 5
+    gotify_urgent_priority: int = 8
+
     @property
     def tz(self) -> tzinfo:
         return parse_timezone(self.timezone_name)
@@ -273,4 +296,21 @@ class Config:
             waha_recipients=parse_csv(get("WAHA_RECIPIENTS")),
             callmebot_phone=get("CALLMEBOT_PHONE"),
             callmebot_api_key=get("CALLMEBOT_API_KEY"),
+            ntfy_url=(get("NTFY_URL", "https://ntfy.sh") or "https://ntfy.sh").rstrip("/"),
+            ntfy_topic=get("NTFY_TOPIC"),
+            ntfy_token=get("NTFY_TOKEN"),
+            ntfy_username=get("NTFY_USERNAME"),
+            ntfy_password=get("NTFY_PASSWORD"),
+            ntfy_priority=get("NTFY_PRIORITY", "default") or "default",
+            ntfy_urgent_priority=get("NTFY_URGENT_PRIORITY", "high") or "high",
+            pushover_app_token=get("PUSHOVER_APP_TOKEN"),
+            pushover_user_key=get("PUSHOVER_USER_KEY"),
+            pushover_device=get("PUSHOVER_DEVICE"),
+            pushover_sound=get("PUSHOVER_SOUND"),
+            pushover_priority=int(get("PUSHOVER_PRIORITY", "0") or "0"),
+            pushover_urgent_priority=int(get("PUSHOVER_URGENT_PRIORITY", "1") or "1"),
+            gotify_url=(get("GOTIFY_URL") or "").rstrip("/") or None,
+            gotify_app_token=get("GOTIFY_APP_TOKEN"),
+            gotify_priority=int(get("GOTIFY_PRIORITY", "5") or "5"),
+            gotify_urgent_priority=int(get("GOTIFY_URGENT_PRIORITY", "8") or "8"),
         )

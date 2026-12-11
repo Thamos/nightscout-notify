@@ -35,7 +35,13 @@ class CallMeBotNotifier(Notifier):
         self.api_key = api_key.strip()
         self.timeout_seconds = timeout_seconds
 
-    def send(self, message: str) -> None:
+    def send(
+        self,
+        message: str,
+        *,
+        title: str | None = None,
+        urgent: bool = False,
+    ) -> None:
         query = urlencode(
             {
                 "phone": self.phone,

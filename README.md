@@ -1,6 +1,6 @@
 # Nightscout Notify
 
-A lightweight, self-hosted notifier that checks **Nightscout** (built for **AAPS + Omnipod + Dexcom G6/G7**, and configurable for other sensors/pumps) every evening and morning and sends a **Signal** or **WhatsApp** reminder before work if:
+A lightweight, self-hosted notifier that checks **Nightscout** (built for **AAPS + Omnipod + Dexcom G6/G7**, and configurable for other sensors/pumps) every evening and morning and sends push notifications (**ntfy**, **Pushover**, **Gotify**) or **WhatsApp** / **Signal** reminders before work if:
 
 1. **Omnipod (CAGE)** will expire before the end of the workday (tracks the **72h** expiration + **8h** grace period).
 2. **CGM Sensor (SAGE)** will expire before the end of the workday (presets for **Dexcom G6**, **Dexcom G7** with 12h grace, **Libre 2/3**, **Guardian 4**, or custom durations).
@@ -23,12 +23,12 @@ ghcr.io/thamos/nightscout-notify:latest
 2. Add **Variable** entries for:
    - `NIGHTSCOUT_URL` — your Nightscout URL (e.g. `https://your-site.example.com`)
    - `TZ` — your local timezone (e.g. `Europe/Berlin`)
-   - `NOTIFY_PROVIDERS` — `signal`, `waha`, or `callmebot` (comma-separated if using multiple)
+   - `NOTIFY_PROVIDERS` — `ntfy`, `pushover`, `gotify`, `signal`, `waha`, or `callmebot` (comma-separated if using multiple)
    - Plus the 2–3 variables for your chosen messaging provider below (and `NIGHTSCOUT_TOKEN` if your Nightscout requires authentication).
    - All schedule, pod, sensor, and insulin forecast settings have sensible defaults (`20:00` / `07:00`, `Mon–Fri` until `18:00`, `dexcom_g6`, Omnipod `72h + 8h`) and can be overridden with variables from [`.env.example`](.env.example).
 3. Click **Apply**. Future updates can be pulled directly via **Docker → Check for Updates**.
 
-> **Optional pre-filled template:** To load all 29 configuration fields into Unraid's **Select a template** dropdown automatically, run once in the Unraid Web Terminal (`>_` icon):
+> **Optional pre-filled template:** To load all configuration fields into Unraid's **Select a template** dropdown automatically, run once in the Unraid Web Terminal (`>_` icon):
 > ```bash
 > curl -fsSL https://raw.githubusercontent.com/Thamos/nightscout-notify/main/unraid/my-nightscout-notify.xml -o /boot/config/plugins/dockerMan/templates-user/my-nightscout-notify.xml
 > ```
@@ -58,15 +58,48 @@ Edit `.env` with your `NIGHTSCOUT_URL`, work hours, and messaging provider setti
 - If your Nightscout has authentication enabled (`AUTH_DEFAULT_ROLES=denied`), create a read-only token in **Nightscout → Menu → Admin Tools → Subjects** (Name: `notify`, Roles: `readable`) and set `NIGHTSCOUT_TOKEN` in `.env`.
 
 ### 2. Start the stack
+- **With push notifications (ntfy / Pushover / Gotify) or CallMeBot:** `docker compose up -d`
 - **With Signal:** `docker compose --profile signal up -d`
 - **With WhatsApp (WAHA):** `docker compose --profile waha up -d`
-- **With WhatsApp (CallMeBot):** `docker compose up -d`
 
 ---
 
-## Messaging Providers
+## Messaging & Push Notification Providers
 
-You can enable one or multiple providers via `NOTIFY_PROVIDERS` (e.g. `signal`, `waha`, `callmebot`, or `signal,waha`).
+You can enable one or multiple providers via `NOTIFY_PROVIDERS` (e.g. `ntfy`, `pushover`, `gotify`, `waha`, `signal`, `callmebot`, or combinations like `ntfy,waha`).
+
+Push notification providers automatically elevate priority when an alert is **critical** (e.g. Omnipod 80h hard shutoff during work or reservoir predicted to hit 0 U).
+
+### ntfy (Push notifications — free, open-source, easiest setup)
+```env
+NOTIFY_PROVIDERS=ntfy
+NTFY_URL=https://ntfy.sh
+NTFY_TOPIC=ns-reminders-pick-a-random-string
+# Optional: NTFY_TOKEN=... (or NTFY_USERNAME + NTFY_PASSWORD) for self-hosted ntfy
+NTFY_PRIORITY=default
+NTFY_URGENT_PRIORITY=high
+```
+1. Install the **ntfy** app (Android / iOS) and subscribe to the same topic name.
+2. Works with zero extra containers via `https://ntfy.sh` (use a long random topic name), or point `NTFY_URL` to your own self-hosted `ntfy` server.
+
+### Pushover (Push notifications — supports bypassing Do Not Disturb)
+```env
+NOTIFY_PROVIDERS=pushover
+PUSHOVER_APP_TOKEN=your-app-token
+PUSHOVER_USER_KEY=your-user-key
+# Priority: 0=Normal, 1=High (bypasses quiet hours), 2=Emergency (repeats until acknowledged)
+PUSHOVER_PRIORITY=0
+PUSHOVER_URGENT_PRIORITY=1
+```
+
+### Gotify (Self-hosted push notifications — Android)
+```env
+NOTIFY_PROVIDERS=gotify
+GOTIFY_URL=http://your-gotify-host:8085
+GOTIFY_APP_TOKEN=your-app-token
+GOTIFY_PRIORITY=5
+GOTIFY_URGENT_PRIORITY=8
+```
 
 ### Signal (Self-hosted `signal-cli-rest-api`)
 ```env
