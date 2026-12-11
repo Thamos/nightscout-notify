@@ -3,7 +3,7 @@
 
 services:
   nightscout-notify:
-    image: ghcr.io/${GITHUB_USER:-YOUR_GITHUB_USERNAME}/nightscout_notify:latest
+    image: ghcr.io/${GITHUB_USER:-thamos}/nightscout-notify:latest
     container_name: nightscout-notify
     restart: unless-stopped
     env_file:

@@ -126,12 +126,12 @@ It will automatically use **10 days + 12h grace period**.
 ## Unraid Web UI Setup (via GitHub Actions & GHCR)
 
 ### 1. Push to GitHub to publish the Docker image
-1. Push this repository to GitHub (e.g. `https://github.com/<your-username>/nightscout_notify`).
+1. Push this repository to GitHub (`https://github.com/Thamos/nightscout-notify`).
 2. The workflow in `.github/workflows/docker.yml` automatically runs the unit tests and builds/pushes a multi-arch (`amd64` + `arm64`) image to:
    ```
-   ghcr.io/<your-username>/nightscout_notify:latest
+   ghcr.io/thamos/nightscout-notify:latest
    ```
-3. **Important:** Open your GitHub repo → **Packages** (right sidebar) → click `nightscout_notify` → **Package settings** → **Change visibility → Public** (so Unraid can pull the image without needing a GitHub PAT).
+3. **Important:** Open your GitHub repo → **Packages** (right sidebar) → click `nightscout-notify` → **Package settings** → **Change visibility → Public** (so Unraid can pull the image without needing a GitHub PAT).
 
 ### 2. Deploy in Unraid Web UI (choose either method)
 
@@ -140,7 +140,6 @@ It will automatically use **10 days + 12h grace period**.
    ```
    /boot/config/plugins/dockerMan/templates-user/my-nightscout-notify.xml
    ```
-   (Replace `YOUR_GITHUB_USERNAME` in `<Repository>` with your lowercase GitHub username.)
 2. In the Unraid Web UI, open **Docker → Add Container → Select a template → `nightscout-notify`**.
 3. Fill in `NIGHTSCOUT_URL`, work hours, `NOTIFY_PROVIDERS`, and your Signal/WhatsApp settings, then click **Apply**.
 4. *(If using Signal or WAHA)* Install `bbernhard/signal-cli-rest-api` (from Community Applications / Docker Hub) or `devlikeapro/waha` as a second container in Unraid, and set `SIGNAL_API_URL=http://<unraid-ip>:8080` (or `WAHA_API_URL=http://<unraid-ip>:3000`).

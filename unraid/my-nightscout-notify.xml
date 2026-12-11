@@ -1,14 +1,14 @@
 <?xml version="1.0"?>
 <Container version="2">
   <Name>nightscout-notify</Name>
-  <Repository>ghcr.io/YOUR_GITHUB_USERNAME/nightscout_notify:latest</Repository>
-  <Registry>https://ghcr.io/YOUR_GITHUB_USERNAME/nightscout_notify</Registry>
+  <Repository>ghcr.io/thamos/nightscout-notify:latest</Repository>
+  <Registry>https://ghcr.io/thamos/nightscout-notify</Registry>
   <Network>bridge</Network>
   <MyIP/>
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
-  <Support>https://github.com/YOUR_GITHUB_USERNAME/nightscout_notify</Support>
-  <Project>https://github.com/YOUR_GITHUB_USERNAME/nightscout_notify</Project>
+  <Support>https://github.com/Thamos/nightscout-notify</Support>
+  <Project>https://github.com/Thamos/nightscout-notify</Project>
   <Overview>Checks Nightscout (AAPS + Omnipod + Dexcom G6/G7) every evening and morning and sends Signal or WhatsApp reminders before work when the pod, sensor, or insulin reservoir is expected to run out.</Overview>
   <Category>Tools: Status:Stable</Category>
   <WebUI/>
